@@ -16,5 +16,27 @@ export interface Stat {
   id: number;
   label: string;
   value: string;
-  icon: React.ReactNode;
+  iconName: string;
+}
+
+export interface NewsItem {
+  id: number;
+  title: string;
+  date: string;
+  excerpt: string;
+  image: string;
+}
+
+export interface GalleryItem {
+  id: number;
+  title: string;
+  image: string;
+}
+
+export interface ContactMessage {
+  id?: number;
+  name: string;
+  phone: string;
+  message: string;
+  createdAt?: string;
 }

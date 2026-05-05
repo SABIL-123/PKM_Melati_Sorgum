@@ -12,6 +12,9 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-brand-cream text-stone-900 font-sans;
   }

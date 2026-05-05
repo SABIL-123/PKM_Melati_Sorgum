@@ -15,74 +15,74 @@ import {
   ShieldCheck,
   Newspaper,
   Calendar,
-  Eye
+  Eye,
+  Loader2
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import * as api from "./api";
+import { Product, NewsItem, Stat, GalleryItem } from "./types";
 
-const products = [
-  {
-    id: 1,
-    name: "Tepung Sorgum Halus",
-    price: "Rp 35.000",
-    category: "Bahan Baku",
-    image: "https://images.unsplash.com/photo-1621939514649-280e2ee20f60?auto=format&fit=crop&q=80&w=400"
-  },
-  {
-    id: 2,
-    name: "Cookies Sorgum Choco",
-    price: "Rp 25.000",
-    category: "Olahan Makanan",
-    image: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&q=80&w=400"
-  },
-  {
-    id: 3,
-    name: "Biji Sorgum Kupas",
-    price: "Rp 20.000",
-    category: "Serealia",
-    image: "https://images.unsplash.com/photo-1586201327693-86629f8bf82c?auto=format&fit=crop&q=80&w=400"
-  },
-  {
-    id: 4,
-    name: "Kuping Gajah Sorgum",
-    price: "Rp 15.000",
-    category: "Camilan",
-    image: "https://images.unsplash.com/photo-1542736667-069246bdf6d7?auto=format&fit=crop&q=80&w=400"
-  }
-];
+const iconMap: Record<string, React.ReactNode> = {
+  Users: <Users className="w-5 h-5" />,
+  MapPin: <MapPin className="w-5 h-5" />,
+  ShoppingBag: <ShoppingBag className="w-5 h-5" />,
+  Leaf: <Leaf className="w-5 h-5" />,
+};
 
-const news = [
-  {
-    id: 1,
-    title: "Panen Raya Sorgum Semester Pertama 2026",
-    date: "15 April 2026",
-    excerpt: "KWT Melati Sorgum berhasil memanen lebih dari 500kg sorgum berkualitas dari lahan binaan...",
-    image: "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&q=80&w=400"
-  },
-  {
-    id: 2,
-    title: "Pelatihan Pengolahan Tepung Sorgum untuk UMKM",
-    date: "10 Maret 2026",
-    excerpt: "Workshop intensif bagi ibu-ibu PKK desa Bojongmangu dalam membuat variasi menu berbasis sorgum...",
-    image: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&q=80&w=400"
-  },
-  {
-    id: 3,
-    title: "Kunjungan Dinas Pertanian Kabupaten Bekasi",
-    date: "2 Februari 2026",
-    excerpt: "Apresiasi atas inovasi pangan lokal yang berkelanjutan di wilayah Bojongmangu oleh kepala dinas...",
-    image: "https://images.unsplash.com/photo-1590424753042-959449936ec0?auto=format&fit=crop&q=80&w=400"
-  }
-];
-
-const stats = [
-  { id: 1, label: "Anggota Aktif", value: "65+", icon: <Users className="w-5 h-5" /> },
-  { id: 2, label: "Luas Lahan", value: "3 Ha", icon: <MapPin className="w-5 h-5" /> },
-  { id: 3, label: "Produk Olahan", value: "15+", icon: <ShoppingBag className="w-5 h-5" /> },
-  { id: 4, label: "Tahun Berdiri", value: "2019", icon: <Leaf className="w-5 h-5" /> }
-];
+// Data now fetched from API
 
 export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [stats, setStats] = useState<Stat[]>([]);
+  const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [formState, setFormState] = useState({ name: "", phone: "", message: "" });
+  const [formStatus, setFormStatus] = useState<{ type: "success" | "error" | null; message: string }>({ type: null, message: "" });
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [p, n, s, g] = await Promise.all([
+          api.fetchProducts(),
+          api.fetchNews(),
+          api.fetchStats(),
+          api.fetchGallery()
+        ]);
+        setProducts(p);
+        setNews(n);
+        setStats(s);
+        setGallery(g);
+      } catch (err) {
+        console.error("Failed to fetch data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, []);
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormStatus({ type: null, message: "" });
+    try {
+      await api.submitContact(formState);
+      setFormStatus({ type: "success", message: "Pesan Anda berhasil dikirim!" });
+      setFormState({ name: "", phone: "", message: "" });
+    } catch (err: any) {
+      setFormStatus({ type: "error", message: err.message || "Gagal mengirim pesan." });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-brand-cream flex flex-col items-center justify-center gap-4">
+        <Loader2 className="w-12 h-12 text-brand-green animate-spin" />
+        <p className="text-brand-olive font-serif italic text-xl">Menyiapkan Keajaiban Sorgum...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen selection:bg-brand-olive/30 overflow-x-hidden">
@@ -103,6 +103,7 @@ export default function App() {
             <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-[0.2em] text-brand-olive">
               <a href="#beranda" className="hover:text-brand-green transition-colors border-b-2 border-transparent hover:border-brand-green">Beranda</a>
               <a href="#profil" className="hover:text-brand-green transition-colors border-b-2 border-transparent hover:border-brand-green">Profil</a>
+              <a href="#produk" className="hover:text-brand-green transition-colors border-b-2 border-transparent hover:border-brand-green">Produk</a>
               <a href="#pkm" className="hover:text-brand-green transition-colors border-b-2 border-transparent hover:border-brand-green text-brand-clay">PKM Abdimas</a>
               <a href="#galeri" className="hover:text-brand-green transition-colors border-b-2 border-transparent hover:border-brand-green">Galeri</a>
               <a href="#berita" className="hover:text-brand-green transition-colors border-b-2 border-transparent hover:border-brand-green">Berita</a>
@@ -134,6 +135,7 @@ export default function App() {
             <div className="flex flex-col gap-6 text-xl font-serif text-brand-olive">
               <a href="#beranda" onClick={() => setIsMenuOpen(false)}>Beranda</a>
               <a href="#profil" onClick={() => setIsMenuOpen(false)}>Profil</a>
+              <a href="#produk" onClick={() => setIsMenuOpen(false)}>Produk</a>
               <a href="#galeri" onClick={() => setIsMenuOpen(false)}>Galeri</a>
               <a href="#berita" onClick={() => setIsMenuOpen(false)}>Berita</a>
               <a href="#hubungi-kami" onClick={() => setIsMenuOpen(false)}>Hubungi Kami</a>
@@ -162,12 +164,12 @@ export default function App() {
                 Sinergi inovasi melalui Program PKM Abdimas Telkom University.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                <button className="w-full sm:w-auto px-10 py-5 bg-brand-green text-white rounded-full font-bold uppercase text-[10px] tracking-[0.2em] hover:bg-brand-olive transition-all flex items-center justify-center gap-3 group">
+                <a href="#produk" className="w-full sm:w-auto px-10 py-5 bg-brand-green text-white rounded-full font-bold uppercase text-[10px] tracking-[0.2em] hover:bg-brand-olive transition-all flex items-center justify-center gap-3 group">
                   Jelajahi Produk Sorgum <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </button>
-                <button className="w-full sm:w-auto px-10 py-5 border border-brand-green text-brand-green rounded-full font-bold uppercase text-[10px] tracking-[0.2em] hover:bg-brand-cream transition-all">
+                </a>
+                <a href="#profil" className="w-full sm:w-auto px-10 py-5 border border-brand-green text-brand-green rounded-full font-bold uppercase text-[10px] tracking-[0.2em] hover:bg-brand-cream transition-all text-center">
                   Lihat Profil Kami
-                </button>
+                </a>
               </div>
             </motion.div>
           </div>
@@ -189,7 +191,7 @@ export default function App() {
                 className="group"
               >
                 <div className="flex justify-center mb-6 text-brand-cream/30 group-hover:text-brand-cream/70 transition-colors">
-                  {stat.icon}
+                  {iconMap[stat.iconName]}
                 </div>
                 <div className="text-4xl md:text-5xl font-serif font-bold mb-2 italic">{stat.value}</div>
                 <div className="text-[10px] uppercase tracking-[0.3em] opacity-60 font-bold">{stat.label}</div>
@@ -199,7 +201,7 @@ export default function App() {
         </section>
 
         {/* Profil Section */}
-        <section id="profil" className="py-32 bg-white relative">
+        <section id="profil" className="py-32 bg-white relative scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-24 items-center">
             <div className="relative">
               <div className="aspect-[4/5] rounded-[2rem] md:rounded-[4rem] overflow-hidden rotate-2 group shadow-2xl">
@@ -246,7 +248,7 @@ export default function App() {
         </section>
 
         {/* PKM Section */}
-        <section id="pkm" className="py-24 bg-brand-cream/30">
+        <section id="pkm" className="py-24 bg-brand-cream/30 scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4 text-center">
             <h2 className="text-brand-clay font-bold uppercase tracking-[0.3em] text-[10px] mb-6 italic">Kolaborasi Akademik</h2>
             <h3 className="text-4xl md:text-5xl font-serif font-bold text-brand-green mb-12">PKM Abdimas Telkom University</h3>
@@ -277,32 +279,23 @@ export default function App() {
         </section>
 
         {/* Gallery Section */}
-        <section id="galeri" className="py-32 container mx-auto px-4">
+        <section id="galeri" className="py-32 container mx-auto px-4 scroll-mt-24">
           <div className="text-center mb-20">
             <h2 className="text-brand-clay font-bold uppercase tracking-[0.3em] text-[10px] mb-4 text-center">Galeri Dokumentasi</h2>
             <h3 className="text-4xl md:text-6xl font-serif font-bold text-brand-green italic text-center">Momen Melati Sorgum</h3>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            {gallery.map((item, i) => (
               <motion.div 
-                key={i}
+                key={item.id}
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 transition={{ delay: (i % 4) * 0.1 }}
                 className="group relative aspect-square overflow-hidden rounded-[2rem] bg-brand-olive/5"
               >
                 <img 
-                  src={`https://images.unsplash.com/photo-${[
-                    '1464226184884-fa280b87c399',
-                    '1488330890490-c291ecf623ad',
-                    '1523348837708-15d4a09cfac2',
-                    '1590424753042-959449936ec0',
-                    '1574323347407-f5e1ad6d020b',
-                    '1592419044706-39796d40f98c',
-                    '1499591934245-40b55745b905',
-                    '1556910103-1c02745aae4d'
-                  ][i-1]}?auto=format&fit=crop&q=80&w=500`} 
-                  alt={`Galeri ${i}`}
+                  src={item.image} 
+                  alt={item.title}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
                 <div className="absolute inset-0 bg-brand-green/60 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center p-6 text-center">
@@ -317,15 +310,15 @@ export default function App() {
         </section>
 
         {/* Products Section */}
-        <section id="produk" className="py-24 container mx-auto px-4">
+        <section id="produk" className="py-24 container mx-auto px-4 scroll-mt-24">
           <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
             <div className="max-w-xl">
               <h2 className="text-brand-clay font-medium uppercase tracking-[0.2em] text-xs mb-4">Etalase Sorgum</h2>
               <h3 className="text-4xl md:text-5xl font-serif font-bold text-brand-green">Hasil Olahan Terbaik</h3>
             </div>
-            <button className="text-brand-green font-medium flex items-center gap-2 hover:gap-3 transition-all border-b border-brand-green pb-1">
+            <a href="#produk" className="text-brand-green font-medium flex items-center gap-2 hover:gap-3 transition-all border-b border-brand-green pb-1">
               Semua Produk <ChevronRight className="w-4 h-4" />
-            </button>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -355,16 +348,16 @@ export default function App() {
         </section>
 
         {/* Berita Section */}
-        <section id="berita" className="py-32 bg-stone-50 overflow-hidden">
+        <section id="berita" className="py-32 bg-stone-50 overflow-hidden scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex flex-col md:flex-row justify-between items-end mb-20 gap-8">
               <div className="max-w-xl text-left">
                 <h2 className="text-brand-clay font-bold uppercase tracking-[0.3em] text-[10px] mb-4">Informasi Terbaru</h2>
                 <h3 className="text-4xl md:text-6xl font-serif font-bold text-brand-green text-left">Berita & Kegiatan</h3>
               </div>
-              <button className="flex items-center gap-3 text-brand-olive font-bold uppercase text-[10px] tracking-[0.2em] border-b-2 border-brand-olive/20 pb-2 hover:border-brand-olive transition-all">
+              <a href="#berita" className="flex items-center gap-3 text-brand-olive font-bold uppercase text-[10px] tracking-[0.2em] border-b-2 border-brand-olive/20 pb-2 hover:border-brand-olive transition-all">
                 Arsip Berita <Newspaper className="w-4 h-4" />
-              </button>
+              </a>
             </div>
 
             <div className="grid md:grid-cols-3 gap-12 text-left">
@@ -393,9 +386,9 @@ export default function App() {
                   <p className="text-stone-500 font-light mb-6 line-clamp-2">
                     {item.excerpt}
                   </p>
-                  <button className="text-brand-green font-bold uppercase text-[10px] tracking-widest flex items-center gap-2 group-hover:gap-3 transition-all">
+                  <a href="#hubungi-kami" className="text-brand-green font-bold uppercase text-[10px] tracking-widest flex items-center gap-2 group-hover:gap-3 transition-all">
                     Baca Selengkapnya <ChevronRight className="w-4 h-4" />
-                  </button>
+                  </a>
                 </motion.article>
               ))}
             </div>
@@ -403,7 +396,7 @@ export default function App() {
         </section>
 
         {/* Hubungi Kami Section */}
-        <section id="hubungi-kami" className="py-32 bg-brand-cream text-left">
+        <section id="hubungi-kami" className="py-32 bg-brand-cream text-left scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4 bg-brand-green rounded-[4rem] p-12 md:p-24 text-white relative overflow-hidden">
             <div className="relative z-10 grid lg:grid-cols-2 gap-24">
               <div className="text-left">
@@ -419,7 +412,7 @@ export default function App() {
                     </div>
                     <div className="text-left">
                       <div className="text-[10px] uppercase font-bold tracking-widest opacity-60 mb-1 text-left">WhatsApp Kami</div>
-                      <div className="text-xl text-left">+62 812-3456-7890</div>
+                      <a href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer" className="text-xl text-left hover:text-brand-cream transition-colors">+62 812-3456-7890</a>
                     </div>
                   </div>
                   <div className="flex items-center gap-6">
@@ -434,20 +427,52 @@ export default function App() {
                 </div>
               </div>
               <div className="bg-white rounded-[3rem] p-10 md:p-14 text-stone-800 shadow-2xl text-left">
-                <form className="space-y-8">
+                <form className="space-y-8" onSubmit={handleContactSubmit}>
                   <div className="space-y-2 text-left">
                     <label className="text-[10px] uppercase font-bold tracking-[0.2em] text-brand-clay text-left block">Nama Lengkap</label>
-                    <input type="text" className="w-full p-4 bg-stone-50 border-stone-100 border focus:border-brand-green outline-none rounded-2xl transition-all" placeholder="Masukkan nama anda..." />
+                    <input 
+                      type="text" 
+                      required
+                      className="w-full p-4 bg-stone-50 border-stone-100 border focus:border-brand-green outline-none rounded-2xl transition-all" 
+                      placeholder="Masukkan nama anda..." 
+                      value={formState.name}
+                      onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                    />
                   </div>
                   <div className="space-y-2 text-left">
                     <label className="text-[10px] uppercase font-bold tracking-[0.2em] text-brand-clay text-left block">Nomor Kontak</label>
-                    <input type="tel" className="w-full p-4 bg-stone-50 border-stone-100 border focus:border-brand-green outline-none rounded-2xl transition-all" placeholder="+62..." />
+                    <input 
+                      type="tel" 
+                      required
+                      className="w-full p-4 bg-stone-50 border-stone-100 border focus:border-brand-green outline-none rounded-2xl transition-all" 
+                      placeholder="+62..." 
+                      value={formState.phone}
+                      onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
+                    />
                   </div>
                   <div className="space-y-2 text-left">
                     <label className="text-[10px] uppercase font-bold tracking-[0.2em] text-brand-clay text-left block">Pesan Anda</label>
-                    <textarea className="w-full p-4 bg-stone-50 border-stone-100 border focus:border-brand-green outline-none rounded-2xl transition-all h-40 resize-none" placeholder="Tuliskan pesan atau pesanan produk..." />
+                    <textarea 
+                      required
+                      className="w-full p-4 bg-stone-50 border-stone-100 border focus:border-brand-green outline-none rounded-2xl transition-all h-40 resize-none" 
+                      placeholder="Tuliskan pesan atau pesanan produk..." 
+                      value={formState.message}
+                      onChange={(e) => setFormState({ ...formState, message: e.target.value })}
+                    />
                   </div>
-                  <button className="w-full py-5 bg-brand-green text-white rounded-2xl font-bold uppercase text-[10px] tracking-[0.3em] hover:bg-brand-olive shadow-lg shadow-brand-green/20 transition-all">
+                  
+                  {formStatus.type && (
+                    <div className={`p-4 rounded-2xl text-[10px] uppercase font-bold tracking-widest ${
+                      formStatus.type === "success" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                    }`}>
+                      {formStatus.message}
+                    </div>
+                  )}
+
+                  <button 
+                    type="submit"
+                    className="w-full py-5 bg-brand-green text-white rounded-2xl font-bold uppercase text-[10px] tracking-[0.3em] hover:bg-brand-olive shadow-lg shadow-brand-green/20 transition-all flex items-center justify-center gap-2"
+                  >
                     Kirim Pesan Sekarang
                   </button>
                 </form>
@@ -474,12 +499,17 @@ export default function App() {
             </div>
             <div className="flex gap-12 text-[10px] uppercase font-bold tracking-[0.2em] text-stone-500">
               <a href="#profil" className="hover:text-brand-green transition-colors">Visi & Misi</a>
+              <a href="#produk" className="hover:text-brand-green transition-colors">Produk Kami</a>
               <a href="#galeri" className="hover:text-brand-green transition-colors">Dokumentasi</a>
               <a href="#hubungi-kami" className="hover:text-brand-green transition-colors">Kemitraan</a>
             </div>
             <div className="flex gap-6 text-stone-400">
-              <Instagram className="w-6 h-6 hover:text-brand-green cursor-pointer transition-colors" />
-              <ShoppingBag className="w-6 h-6 hover:text-brand-green cursor-pointer transition-colors" />
+              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <Instagram className="w-6 h-6 hover:text-brand-green cursor-pointer transition-colors" />
+              </a>
+              <a href="#produk" aria-label="Produk">
+                <ShoppingBag className="w-6 h-6 hover:text-brand-green cursor-pointer transition-colors" />
+              </a>
             </div>
           </div>
           <div className="text-[10px] uppercase tracking-[0.4em] text-stone-400 text-center border-t border-stone-100 pt-8">
