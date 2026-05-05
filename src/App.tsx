@@ -95,7 +95,7 @@ export default function App() {
                 <Leaf className="w-6 h-6" />
               </div>
               <span className="font-serif text-2xl font-bold tracking-tight text-brand-green">
-                Melati Sorgum <span className="text-brand-clay text-sm font-sans not-italic ml-2 opacity-60">x PKM</span>
+                Melati Sorgum
               </span>
             </div>
 
